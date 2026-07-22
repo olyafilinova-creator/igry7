@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Весёлое умножение на 7</title>
+<style>
+  /* ===================== ПЕРЕМЕННЫЕ ТЕМЫ (розовая) ===================== */
+  :root{
+    --pink:#f2add0;
+    --pink-dark:#df6fa0;
+    --pink-deep:#c94b80;
+    --bg1:#fdf1f6;
+    --bg2:#fadbe9;
+    --card:#ffffff;
+    --ink:#3a2432;
+    --soft:#fdf3f8;
+    --radius:22px;
+    --shadow:0 6px 18px rgba(180,60,110,0.16);
+    font-size:18px;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; padding:0; width:100%; min-height:100%;
+    overflow-x:hidden;
+    color:var(--ink);
+    font-family:'Segoe UI','Verdana',Arial,sans-serif;
+    -webkit-user-select:none; user-select:none;
+    touch-action:manipulation;
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.6) 0 8px, transparent 9px),
+      radial-gradient(circle at 84% 12%, rgba(255,255,255,.5) 0 10px, transparent 11px),
+      radial-gradient(circle at 74% 80%, rgba(255,255,255,.45) 0 7px, transparent 8px),
+      radial-gradient(circle at 20% 86%, rgba(255,255,255,.45) 0 9px, transparent 10px),
+      radial-gradient(circle at 50% 45%, rgba(255,255,255,.3) 0 6px, transparent 7px),
+      linear-gradient(180deg,var(--bg1),var(--bg2));
+    background-attachment:fixed;
+  }
+  #app{ min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:14px; position:relative; }
+
+  .screen{ display:none; width:100%; max-width:560px; flex-direction:column; align-items:center; gap:14px; animation:fadeIn .3s ease; }
+  .screen.active{ display:flex; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);} }
+
+  h1{ font-size:1.8rem; text-align:center; margin:4px 0; color:var(--pink-deep); letter-spacing:.5px; line-height:1.15; }
+  h2{ font-size:1.35rem; text-align:center; margin:2px 0; }
+  p.lead{ font-size:1.05rem; text-align:center; line-height:1.5; margin:0 auto; }
+
+  .card{ background:var(--card); border-radius:var(--radius); box-shadow:var(--shadow); padding:18px; width:100%; }
+
+  /* ------ Кнопки ------ */
+  .btn{
+    font-size:1.05rem; font-weight:800; border:none; border-radius:16px;
+    padding:14px 20px; min-height:56px; cursor:pointer; color:#fff;
+    box-shadow:var(--shadow); transition:transform .1s ease, filter .1s ease;
+    touch-action:manipulation;
+  }
+  .btn:active{ transform:scale(.96); }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
+  .btn-main{ background:linear-gradient(180deg,var(--pink),var(--pink-dark)); }
+  .btn-soft{ background:#fbe9f1; color:#7a4a60; }
+  .btn-row{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; width:100%; }
+  .btn-row .btn{ flex:1 1 150px; }
+
+  /* ===================== СТАРТОВЫЙ ЭКРАН ===================== */
+  .logo{ text-align:center; }
+  .logo .big{ font-size:2.3rem; font-weight:900; color:var(--pink-deep); line-height:1.15; }
+  .die-hero{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:78px; height:78px; margin:12px auto 0; border-radius:18px;
+    background:linear-gradient(180deg,#ffffff,#fbdcec); color:var(--pink-deep);
+    font-size:1.7rem; font-weight:900; box-shadow:var(--shadow);
+    border:4px solid var(--pink);
+    animation:heroBounce 2.6s ease-in-out infinite;
+  }
+  @keyframes heroBounce{ 0%,100%{ transform:translateY(0) rotate(-4deg);} 50%{ transform:translateY(-10px) rotate(4deg);} }
+
+  .field-label{ font-weight:800; text-align:center; margin:2px 0 4px; color:var(--pink-deep); }
+
+  /* выбор варианта игры */
+  .choice-row{ display:flex; gap:12px; width:100%; }
+  .choice{
+    flex:1; border:3px solid #f4cfe0; background:#fef8fb; border-radius:18px;
+    padding:16px 8px; text-align:center; font-weight:800; font-size:1.1rem; cursor:pointer;
+    transition:.12s;
+  }
+  .choice .em{ font-size:1.8rem; display:block; }
+  .choice.selected{ border-color:var(--pink-dark); background:#fdeaf3; box-shadow:0 0 0 4px rgba(223,111,160,.18); }
+
+  /* выбор количества игроков */
+  .count-row{ display:flex; gap:10px; justify-content:center; }
+  .count-btn{
+    width:60px; height:60px; border-radius:16px; border:3px solid #f4cfe0; background:#fef8fb;
+    font-size:1.4rem; font-weight:900; cursor:pointer; color:var(--pink-deep); transition:.12s;
+  }
+  .count-btn.selected{ border-color:var(--pink-dark); background:#fdeaf3; }
+
+  /* поля игроков: имя + выбор цвета */
+  .players-setup{ display:flex; flex-direction:column; gap:14px; width:100%; }
+  .player-block{ border-radius:18px; background:#fef8fb; border:3px solid #f6e0ec; padding:12px; }
+  .player-top{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+  .player-emoji{
+    width:40px; height:40px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    font-size:1.4rem; flex-shrink:0; box-shadow:var(--shadow); transition:.15s;
+  }
+  .player-top input{
+    flex:1; font-size:1.05rem; font-weight:700; padding:12px 14px; border-radius:14px;
+    border:3px solid #f0d5e4; outline:none; min-width:0; color:var(--ink); background:#fff;
+  }
+  .player-top input:focus{ border-color:var(--pink-dark); }
+  .swatch-row{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; }
+  .swatch{
+    width:32px; height:32px; border-radius:10px; cursor:pointer; border:3px solid transparent;
+    box-shadow:var(--shadow); transition:.12s; position:relative;
+  }
+  .swatch.selected{ border-color:#3a2432; transform:scale(1.12); }
+  .swatch.selected::after{ content:'✓'; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-weight:900; font-size:.8rem; }
+
+  .author-line{ font-size:.9rem; text-align:center; color:#8a6376; margin:2px 0 0; }
+
+  /* ===================== ЭКРАН ИГРЫ ===================== */
+  .top-bar{ display:flex; justify-content:space-between; align-items:center; gap:8px; width:100%; }
+  .game-tag{ font-weight:900; color:var(--pink-deep); font-size:1.05rem; }
+  .mini-btn{
+    border:none; background:#fbe9f1; color:#7a4a60; font-weight:800; font-size:.85rem;
+    padding:8px 12px; border-radius:12px; min-height:44px; cursor:pointer;
+  }
+  .mini-btn:active{ transform:scale(.95); }
+
+  /* табло игроков */
+  .scoreboard{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; width:100%; }
+  .score-chip{
+    display:flex; align-items:center; gap:6px; padding:6px 12px; border-radius:14px;
+    font-weight:800; color:#fff; font-size:.95rem; box-shadow:var(--shadow); opacity:.55;
+    transition:.15s; border:3px solid transparent;
+  }
+  .score-chip.active{ opacity:1; transform:scale(1.06); border-color:#ffffff; box-shadow:0 0 0 3px rgba(255,255,255,.8), var(--shadow); }
+  .score-chip .cnt{ background:rgba(255,255,255,.35); border-radius:9px; padding:1px 8px; }
+
+  /* баннер хода */
+  .turn-banner{
+    width:100%; text-align:center; font-weight:900; font-size:1.15rem; color:#fff;
+    border-radius:16px; padding:10px; box-shadow:var(--shadow); transition:background .2s ease;
+  }
+
+  /* кубик и задание */
+  .roll-card{ display:flex; flex-direction:column; align-items:center; gap:12px; }
+  .die-area{ display:flex; align-items:center; gap:14px; justify-content:center; perspective:600px; }
+  .die{
+    width:88px; height:88px; border-radius:20px; background:linear-gradient(180deg,#ffffff,#fbe0ee);
+    border:4px solid var(--pink); display:flex; align-items:center; justify-content:center;
+    font-size:2.6rem; font-weight:900; color:var(--pink-deep); box-shadow:var(--shadow);
+    transition:border-color .2s ease;
+  }
+  .die.rolling{ animation:diceRoll .5s linear infinite; }
+  @keyframes diceRoll{
+    0%{ transform:rotateX(0) rotateY(0) scale(1); }
+    25%{ transform:rotateX(90deg) rotateY(40deg) scale(1.05); }
+    50%{ transform:rotateX(180deg) rotateY(90deg) scale(1); }
+    75%{ transform:rotateX(270deg) rotateY(140deg) scale(1.05); }
+    100%{ transform:rotateX(360deg) rotateY(180deg) scale(1); }
+  }
+  .die.settled{ animation:diceSettle .4s ease; }
+  @keyframes diceSettle{ 0%{ transform:scale(1.3) rotate(8deg);} 60%{ transform:scale(0.92) rotate(-4deg);} 100%{ transform:scale(1) rotate(0);} }
+  .times{ font-size:2rem; font-weight:900; color:var(--pink-deep); }
+  .task{ font-size:1.25rem; font-weight:900; text-align:center; min-height:30px; color:var(--ink); }
+
+  .feedback{ text-align:center; font-weight:800; font-size:1rem; border-radius:14px; padding:10px 12px; min-height:22px; width:100%; }
+  .feedback.good{ background:#e3f7e9; color:#2c8a52; }
+  .feedback.soft{ background:#fff5df; color:#9a7412; }
+  .feedback.info{ background:#fce9f2; color:#8a3a63; }
+
+  /* игровое поле */
+  .board{
+    display:grid; grid-template-columns:repeat(6,1fr); gap:6px; width:100%;
+    max-width:460px; margin:0 auto;
+  }
+  .cell{
+    aspect-ratio:1/1; border-radius:12px; background:#fdf3f8; border:2.5px solid #f3d6e6;
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.1rem; font-weight:900; color:#5e2f4a; cursor:pointer; transition:.1s;
+  }
+  .cell:active{ transform:scale(.94); }
+  .cell.taken{ color:#fff; border-color:rgba(255,255,255,.6); cursor:default; }
+  .cell.taken:active{ transform:none; }
+  .cell.pulse{ animation:pulse 1s ease infinite; }
+  @keyframes pulse{ 0%,100%{ box-shadow:0 0 0 2px #f0b93d; } 50%{ box-shadow:0 0 0 7px #f0b93d; } }
+  .cell.wrong{ animation:nope .4s ease; }
+  @keyframes nope{ 0%,100%{transform:translateX(0);} 25%{transform:translateX(-5px);} 75%{transform:translateX(5px);} }
+  .cell.pop{ animation:pop .45s ease; }
+  @keyframes pop{ 0%{transform:scale(.6);} 60%{transform:scale(1.15);} 100%{transform:scale(1);} }
+
+  /* ===================== РЕЗУЛЬТАТ ===================== */
+  .result-list{ display:flex; flex-direction:column; gap:10px; width:100%; }
+  .result-row{
+    display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:16px;
+    color:#fff; font-weight:800; font-size:1.1rem; box-shadow:var(--shadow);
+  }
+  .result-row .medal{ font-size:1.5rem; }
+  .result-row .rscore{ margin-left:auto; background:rgba(255,255,255,.35); border-radius:12px; padding:2px 12px; }
+  .winner-title{ font-size:1.5rem; font-weight:900; text-align:center; color:var(--pink-deep); }
+
+  .author-watermark{ width:100%; text-align:center; font-size:.78rem; color:#a9788e; opacity:.85; padding:12px 0 6px; }
+
+  /* конфетти */
+  .confetti-piece{
+    position:fixed; top:-20px; width:10px; height:14px; border-radius:3px;
+    pointer-events:none; z-index:9999; animation:confettiFall linear forwards;
+  }
+  @keyframes confettiFall{ to{ transform:translateY(112vh) rotate(420deg); opacity:0.85; } }
+
+  /* ===================== АДАПТИВНОСТЬ ===================== */
+  @media (max-width:600px){
+    :root{ font-size:16px; }
+    .btn-row .btn{ flex:1 1 100%; }
+    .die{ width:78px; height:78px; font-size:2.3rem; }
+    .cell{ font-size:1rem; }
+  }
+  @media (max-width:380px){
+    :root{ font-size:14.5px; }
+    .board{ gap:4px; }
+  }
+  @media (min-width:1000px){
+    :root{ font-size:20px; }
+    .board{ max-width:520px; }
+  }
+
+  /* фокус с клавиатуры */
+  .btn:focus-visible,.cell:focus-visible,.choice:focus-visible,.count-btn:focus-visible,.swatch:focus-visible{
+    outline:3px solid var(--pink-dark); outline-offset:2px;
+  }
+  @media (prefers-reduced-motion:reduce){ *{ animation:none !important; } }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== 1. НАСТРОЙКА ===================== -->
+  <section class="screen active" id="screen-setup">
+    <div class="logo">
+      <div class="big">ВЕСЁЛОЕ<br>УМНОЖЕНИЕ НА 7</div>
+      <div class="die-hero">×7</div>
+    </div>
+
+    <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+      <div>
+        <div class="field-label">Выбери поле</div>
+        <div class="choice-row" id="choice-row">
+          <div class="choice selected" data-game="game1" tabindex="0"><span class="em">🎲</span>Игра 1</div>
+          <div class="choice" data-game="game2" tabindex="0"><span class="em">🎲</span>Игра 2</div>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">Сколько игроков?</div>
+        <div class="count-row" id="count-row">
+          <button class="count-btn selected" data-count="2">2</button>
+          <button class="count-btn" data-count="3">3</button>
+          <button class="count-btn" data-count="4">4</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="field-label">Имя и цвет каждого игрока</div>
+        <div class="players-setup" id="players-setup"></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-main" id="btn-start">Начать игру →</button>
+    </div>
+    <p class="author-line">Автор игры: Филинова Ольга Борисовна</p>
+  </section>
+
+  <!-- ===================== 2. ИГРА ===================== -->
+  <section class="screen" id="screen-game">
+    <div class="top-bar">
+      <span class="game-tag" id="game-tag">Игра 1</span>
+      <div style="display:flex; gap:6px;">
+        <button class="mini-btn" id="btn-sound">🔊</button>
+        <button class="mini-btn" id="btn-finish">🏁 Итоги</button>
+        <button class="mini-btn" id="btn-menu">☰ Меню</button>
+      </div>
+    </div>
+
+    <div class="scoreboard" id="scoreboard"></div>
+
+    <div class="turn-banner" id="turn-banner">Ход игрока</div>
+
+    <div class="card roll-card">
+      <div class="die-area">
+        <div class="die" id="die">?</div>
+        <span class="times">× 7</span>
+      </div>
+      <div class="task" id="task">Нажми «Бросить кубик»</div>
+      <div class="btn-row">
+        <button class="btn btn-main" id="btn-roll">🎲 Бросить кубик</button>
+        <button class="btn btn-soft" id="btn-hint" disabled>💡 Подсказка</button>
+      </div>
+    </div>
+
+    <div class="feedback info" id="feedback">Кидай кубик, умножай на 7 и закрашивай ответ!</div>
+
+    <div class="card" style="padding:12px;">
+      <div class="board" id="board"></div>
+    </div>
+  </section>
+
+  <!-- ===================== 3. ИТОГИ ===================== -->
+  <section class="screen" id="screen-result">
+    <h1>🎉 Игра окончена!</h1>
+    <div class="card" style="display:flex; flex-direction:column; gap:14px; align-items:center;">
+      <div class="winner-title" id="winner-title">Победитель</div>
+      <div class="result-list" id="result-list"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-main" id="btn-again">Играть снова</button>
+      <button class="btn btn-soft" id="btn-result-menu">В меню</button>
+    </div>
+    <p class="author-line">Автор игры: Филинова Ольга Борисовна</p>
+  </section>
+
+  <footer class="author-watermark">© Филинова Ольга Борисовна</footer>
+</div>
+
+<script>
+/* =====================================================================
+   «ВЕСЁЛОЕ УМНОЖЕНИЕ НА 7»  —  интерактивное лото на таблицу умножения.
+   Один самодостаточный файл, без внешних библиотек и интернета.
+   Автор игры: Филинова Ольга Борисовна
+
+   ПРАВИЛА:
+   • Играют от 2 до 4 человек, ходят по очереди.
+   • У каждого игрока — своё имя и свой цвет (выбираются перед стартом).
+   • Игрок бросает виртуальный кубик — выпадает число от 1 до 10.
+   • Умножает его на 7 в уме (ответ на экране НЕ показывается заранее —
+     считать нужно самостоятельно) и находит клетку с этим числом на поле.
+   • Правильная клетка закрашивается в цвет игрока. Побеждает тот,
+     кто закрасил больше клеток к концу игры.
+
+   ПОЧЕМУ КУБИК ПОКАЗЫВАЕТ ЧИСЛА ОТ 1 ДО 10:
+   Поля содержат все ответы таблицы умножения на 7 от 1×7=7 до 10×7=70.
+   На каждом поле (Игра 1 и Игра 2) 60 клеток, и каждое из 10 чисел
+   (7,14,21,28,35,42,49,56,63,70) встречается ровно 6 раз — это честно
+   проверено и уравновешено, чтобы у всех ответов были равные шансы
+   выпасть и найтись на поле.
+
+   КАК ПОМЕНЯТЬ ЧИСЛА НА ПОЛЕ:
+   Отредактируйте массивы GAME1 и GAME2 ниже (6 чисел в строке, 10 строк).
+   Если меняете набор чисел — следите, чтобы во всех клетках были только
+   числа из таблицы умножения на 7 (кратные 7), иначе кубик 1–10 не сможет
+   до них "достать".
+===================================================================== */
+
+/* ---------------------- ЧИСЛА НА ПОЛЯХ (6 столбцов, 10 строк) ---------------------- */
+// Каждое из чисел 7,14,21,28,35,42,49,56,63,70 встречается ровно 6 раз.
+const GAME1 = [
+  63,49,42,70,7,14,
+  56,21,35,28,21,56,
+  49,63,7,28,70,35,
+  42,14,35,28,7,56,
+  49,70,63,21,42,14,
+  49,70,21,42,56,14,
+  63,7,35,28,35,63,
+  56,49,28,21,70,7,
+  14,42,7,70,49,21,
+  63,35,28,56,42,14
+];
+const GAME2 = [
+  49,70,21,42,56,14,
+  63,35,7,28,35,63,
+  56,49,28,21,70,42,
+  14,7,70,49,21,7,
+  63,35,28,56,42,14,
+  21,7,63,49,35,70,
+  14,42,56,28,7,56,
+  28,35,70,49,21,63,
+  14,42,28,21,70,63,
+  42,7,56,14,49,35
+];
+
+/* ---------------------- ПАЛИТРА ЦВЕТОВ ИГРОКОВ ---------------------- */
+const PALETTE = [
+  { name:'Зелёный',    bg:'#4fbf87', dark:'#37a06d', emoji:'🐸' },
+  { name:'Оранжевый',  bg:'#f0a03d', dark:'#dd8420', emoji:'🦊' },
+  { name:'Фиолетовый', bg:'#a681e4', dark:'#8a5fd0', emoji:'🦄' },
+  { name:'Розовый',    bg:'#ec6ea8', dark:'#d94f8e', emoji:'🐷' },
+  { name:'Голубой',    bg:'#4fb8e0', dark:'#2f95c0', emoji:'🐳' },
+  { name:'Красный',    bg:'#e8604f', dark:'#c94433', emoji:'🐞' },
+  { name:'Жёлтый',     bg:'#f0cf3d', dark:'#d1af1e', emoji:'🐥' },
+  { name:'Бирюзовый',  bg:'#3ecfc0', dark:'#22ab9d', emoji:'🐢' }
+];
+
+/* ---------------------- СОСТОЯНИЕ НАСТРОЙКИ И ИГРЫ ---------------------- */
+let setup = {
+  game:'game1',
+  count:2,
+  names:['Игрок 1','Игрок 2','Игрок 3','Игрок 4'],
+  colorIdx:[0,1,2,3] // индексы в PALETTE для слотов 1..4
+};
+let state = null;
+
+/* ---------------------- ЗВУК (Web Audio) ---------------------- */
+let audioCtx=null, soundOn=true;
+function tone(freqs,dur=0.12,type='sine',g=0.07){
+  if(!soundOn) return;
+  try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); }catch(e){ return; }
+  if(!audioCtx) return;
+  const now=audioCtx.currentTime;
+  freqs.forEach((f,i)=>{
+    const o=audioCtx.createOscillator(), gn=audioCtx.createGain();
+    o.type=type; o.frequency.value=f;
+    gn.gain.setValueAtTime(g,now+i*dur);
+    gn.gain.exponentialRampToValueAtTime(0.0001,now+i*dur+dur);
+    o.connect(gn); gn.connect(audioCtx.destination);
+    o.start(now+i*dur); o.stop(now+i*dur+dur+0.02);
+  });
+}
+const sfx = {
+  roll:()=>tone([300,360,420],0.05,'triangle',0.05),
+  correct:()=>tone([523,659,784],0.12,'sine',0.08),
+  soft:()=>tone([300],0.16,'sine',0.05),
+  win:()=>tone([523,659,784,1047],0.14,'triangle',0.08)
+};
+
+/* ---------------------- КОНФЕТТИ ---------------------- */
+function launchConfetti(count){
+  const colors = PALETTE.map(p=>p.bg);
+  for(let i=0;i<count;i++){
+    const el = document.createElement('div');
+    el.className='confetti-piece';
+    el.style.left = (Math.random()*100)+'vw';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDuration = (1.1+Math.random()*0.9)+'s';
+    el.style.transform = 'rotate('+Math.floor(Math.random()*360)+'deg)';
+    document.body.appendChild(el);
+    setTimeout(()=>el.remove(), 2200);
+  }
+}
+
+/* ---------------------- НАВИГАЦИЯ ---------------------- */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+/* ===================== ЭКРАН НАСТРОЙКИ ===================== */
+// выбор поля
+document.getElementById('choice-row').addEventListener('click', (e)=>{
+  const c = e.target.closest('.choice'); if(!c) return;
+  document.querySelectorAll('.choice').forEach(x=>x.classList.remove('selected'));
+  c.classList.add('selected');
+  setup.game = c.dataset.game;
+});
+// выбор количества игроков
+document.getElementById('count-row').addEventListener('click', (e)=>{
+  const b = e.target.closest('.count-btn'); if(!b) return;
+  document.querySelectorAll('.count-btn').forEach(x=>x.classList.remove('selected'));
+  b.classList.add('selected');
+  setup.count = parseInt(b.dataset.count);
+  renderPlayerFields();
+});
+
+// имя + выбор цвета для каждого игрока
+function renderPlayerFields(){
+  const wrap = document.getElementById('players-setup');
+  wrap.innerHTML='';
+  for(let i=0;i<setup.count;i++){
+    const block = document.createElement('div');
+    block.className='player-block';
+
+    const top = document.createElement('div');
+    top.className='player-top';
+    const emojiBox = document.createElement('div');
+    emojiBox.className='player-emoji';
+    emojiBox.id = 'player-emoji-'+i;
+    const col = PALETTE[setup.colorIdx[i]];
+    emojiBox.style.background = col.bg;
+    emojiBox.textContent = col.emoji;
+    const inp = document.createElement('input');
+    inp.type='text'; inp.maxLength=14; inp.value = setup.names[i];
+    inp.setAttribute('aria-label','Имя игрока '+(i+1));
+    inp.addEventListener('input', ()=>{ setup.names[i] = inp.value; });
+    top.appendChild(emojiBox); top.appendChild(inp);
+
+    const swRow = document.createElement('div');
+    swRow.className='swatch-row';
+    PALETTE.forEach((p,pIdx)=>{
+      const sw = document.createElement('div');
+      sw.className='swatch' + (setup.colorIdx[i]===pIdx ? ' selected':'');
+      sw.style.background = p.bg;
+      sw.tabIndex = 0;
+      sw.setAttribute('aria-label', p.name);
+      sw.addEventListener('click', ()=>selectPlayerColor(i,pIdx));
+      sw.addEventListener('keypress', (e)=>{ if(e.key==='Enter') selectPlayerColor(i,pIdx); });
+      swRow.appendChild(sw);
+    });
+
+    block.appendChild(top); block.appendChild(swRow);
+    wrap.appendChild(block);
+  }
+}
+
+// выбор цвета с автоматической заменой, если цвет уже занят другим игроком
+function selectPlayerColor(playerIndex, paletteIndex){
+  let otherIndex = -1;
+  for(let k=0;k<setup.count;k++){
+    if(k!==playerIndex && setup.colorIdx[k]===paletteIndex){ otherIndex = k; break; }
+  }
+  if(otherIndex !== -1){
+    const temp = setup.colorIdx[playerIndex];
+    setup.colorIdx[playerIndex] = paletteIndex;
+    setup.colorIdx[otherIndex] = temp;
+  } else {
+    setup.colorIdx[playerIndex] = paletteIndex;
+  }
+  renderPlayerFields();
+}
+renderPlayerFields();
+
+// старт игры
+document.getElementById('btn-start').addEventListener('click', startGame);
+
+function startGame(){
+  const numbers = (setup.game==='game1') ? GAME1 : GAME2;
+  const players = [];
+  for(let i=0;i<setup.count;i++){
+    const nm = (setup.names[i]||'').trim() || ('Игрок '+(i+1));
+    players.push({ name:nm, color:PALETTE[setup.colorIdx[i]], score:0 });
+  }
+  state = {
+    numbers: numbers,
+    board: numbers.map(v=>({ value:v, owner:null })),
+    players: players,
+    current: 0,
+    factor: null,
+    awaitingTap: false
+  };
+  document.getElementById('game-tag').textContent = (setup.game==='game1')?'Игра 1':'Игра 2';
+  renderBoard();
+  renderScoreboard();
+  newTurn(true);
+  showScreen('screen-game');
+}
+
+/* ===================== ЭКРАН ИГРЫ ===================== */
+function currentPlayer(){ return state.players[state.current]; }
+
+function renderBoard(){
+  const board = document.getElementById('board');
+  board.innerHTML='';
+  state.board.forEach((cell,idx)=>{
+    const el = document.createElement('button');
+    el.className='cell';
+    el.textContent = cell.value;
+    el.dataset.idx = idx;
+    el.setAttribute('aria-label','Клетка '+cell.value);
+    if(cell.owner!==null){
+      el.classList.add('taken');
+      el.style.background = state.players[cell.owner].color.bg;
+      el.style.borderColor = state.players[cell.owner].color.dark;
+    }
+    board.appendChild(el);
+  });
+}
+
+function renderScoreboard(){
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML='';
+  state.players.forEach((p,i)=>{
+    const chip = document.createElement('div');
+    chip.className='score-chip' + (i===state.current?' active':'');
+    chip.style.background = p.color.bg;
+    chip.innerHTML = `<span>${p.color.emoji} ${p.name}</span><span class="cnt">${p.score}</span>`;
+    sb.appendChild(chip);
+  });
+}
+
+function feedback(text,type){
+  const box = document.getElementById('feedback');
+  box.textContent = text;
+  box.className = 'feedback ' + (type||'info');
+}
+
+// начало нового хода
+function newTurn(first){
+  const p = currentPlayer();
+  const banner = document.getElementById('turn-banner');
+  banner.textContent = `${p.color.emoji} Ход: ${p.name}`;
+  banner.style.background = p.color.bg;
+  document.getElementById('die').style.borderColor = p.color.dark;
+  state.factor = null;
+  state.awaitingTap = false;
+  document.getElementById('die').textContent = '?';
+  document.getElementById('task').textContent = 'Нажми «Бросить кубик»';
+  document.getElementById('btn-roll').disabled = false;
+  document.getElementById('btn-hint').disabled = true;
+  renderScoreboard();
+  if(first) feedback('Кидай кубик, умножай на 7 и закрашивай ответ!','info');
+}
+
+function nextPlayer(){
+  state.current = (state.current + 1) % state.players.length;
+  newTurn(false);
+}
+
+/* ---------------------- БРОСОК КУБИКА (числа от 1 до 10) ---------------------- */
+document.getElementById('btn-roll').addEventListener('click', rollDie);
+
+function rollDie(){
+  if(state.factor!==null) return;
+  const dieEl = document.getElementById('die');
+  const rollBtn = document.getElementById('btn-roll');
+  rollBtn.disabled = true;
+  dieEl.classList.remove('settled');
+  dieEl.classList.add('rolling');
+  sfx.roll();
+  feedback('Кубик крутится… 🎲','info');
+
+  let spins = 0;
+  const iv = setInterval(()=>{
+    dieEl.textContent = 1 + Math.floor(Math.random()*10); // временное число 1..10
+    spins++;
+    if(spins>=11){
+      clearInterval(iv);
+      dieEl.classList.remove('rolling');
+      dieEl.classList.add('settled');
+      settleRoll();
+    }
+  }, 65);
+}
+
+function settleRoll(){
+  const factor = 1 + Math.floor(Math.random()*10); // итог 1..10
+  state.factor = factor;
+  const product = factor*7;
+  document.getElementById('die').textContent = factor;
+
+  // есть ли свободная клетка с таким числом?
+  const free = state.board.some(c=>c.value===product && c.owner===null);
+  if(!free){
+    // важно: ответ НЕ показываем — ребёнок не должен видеть пример с готовым ответом
+    document.getElementById('task').textContent = `Кубик показал ${factor}`;
+    feedback('Такого числа на поле уже нет. Ход переходит дальше 🙂','soft');
+    sfx.soft();
+    state.awaitingTap = false;
+    setTimeout(nextPlayer, 1600);
+    return;
+  }
+
+  document.getElementById('task').textContent = `${factor} × 7 = ?`;
+  feedback('Посчитай в уме и нажми на ответ на поле!','info');
+  document.getElementById('btn-hint').disabled = false;
+  state.awaitingTap = true;
+}
+
+/* ---------------------- НАЖАТИЕ НА КЛЕТКУ ---------------------- */
+document.getElementById('board').addEventListener('click', (e)=>{
+  const el = e.target.closest('.cell'); if(!el) return;
+  const idx = parseInt(el.dataset.idx);
+  handleCellTap(idx, el);
+});
+
+function handleCellTap(idx, el){
+  if(!state.awaitingTap){
+    if(state.factor===null) feedback('Сначала брось кубик! 🎲','soft');
+    return;
+  }
+  const cell = state.board[idx];
+  if(cell.owner!==null) return; // уже закрашена
+
+  const product = state.factor*7;
+  if(cell.value !== product){
+    // мягкая обратная связь + встряска клетки — правильный ответ не раскрываем
+    el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
+    feedback('Почти получилось. Посчитай ещё раз и попробуй снова 😊','soft');
+    sfx.soft();
+    return;
+  }
+
+  // верно!
+  cell.owner = state.current;
+  currentPlayer().score++;
+  state.awaitingTap = false;
+  state.factor = null;
+
+  el.classList.add('taken','pop');
+  el.style.background = currentPlayer().color.bg;
+  el.style.borderColor = currentPlayer().color.dark;
+
+  feedback(`${state.players[state.current].name}: ${product} закрашено. Молодец! 🎉`,'good');
+  sfx.correct();
+  launchConfetti(10);
+  document.getElementById('btn-hint').disabled = true;
+  renderScoreboard();
+  clearHint();
+
+  if(boardFull()){ setTimeout(showResults, 1000); return; }
+  setTimeout(nextPlayer, 1050);
+}
+
+function boardFull(){ return state.board.every(c=>c.owner!==null); }
+
+/* ---------------------- ПОДСКАЗКА (по запросу игрока) ---------------------- */
+document.getElementById('btn-hint').addEventListener('click', ()=>{
+  if(state.factor===null || !state.awaitingTap) return;
+  const product = state.factor*7;
+  document.getElementById('task').textContent = `${state.factor} × 7 = ${product}`;
+  feedback(`Ищи число ${product} — свободные клетки мигают.`,'info');
+  clearHint();
+  document.querySelectorAll('.board .cell').forEach((el,i)=>{
+    if(state.board[i].value===product && state.board[i].owner===null) el.classList.add('pulse');
+  });
+});
+function clearHint(){ document.querySelectorAll('.board .cell.pulse').forEach(el=>el.classList.remove('pulse')); }
+
+/* ---------------------- КНОПКИ ВЕРХНЕЙ ПАНЕЛИ ---------------------- */
+document.getElementById('btn-sound').addEventListener('click', function(){
+  soundOn = !soundOn;
+  this.textContent = soundOn ? '🔊' : '🔈';
+});
+document.getElementById('btn-finish').addEventListener('click', ()=>{ showResults(); });
+document.getElementById('btn-menu').addEventListener('click', ()=>{ showScreen('screen-setup'); });
+
+/* ===================== ИТОГИ ===================== */
+function showResults(){
+  sfx.win();
+  launchConfetti(30);
+  const ranked = state.players.map((p,i)=>({ ...p, i })).sort((a,b)=>b.score-a.score);
+  const top = ranked[0].score;
+  const winners = ranked.filter(p=>p.score===top);
+
+  const title = document.getElementById('winner-title');
+  if(winners.length>1){
+    title.textContent = '🤝 Ничья! Молодцы: ' + winners.map(w=>w.name).join(', ');
+  } else {
+    title.textContent = '🏆 Победил: ' + winners[0].name;
+  }
+
+  const medals = ['🥇','🥈','🥉','🎖️'];
+  const list = document.getElementById('result-list');
+  list.innerHTML='';
+  ranked.forEach((p,pos)=>{
+    const row = document.createElement('div');
+    row.className='result-row';
+    row.style.background = p.color.bg;
+    row.innerHTML = `<span class="medal">${medals[pos]||'🎖️'}</span>
+                     <span>${p.color.emoji} ${p.name}</span>
+                     <span class="rscore">${p.score} 🟪</span>`;
+    list.appendChild(row);
+  });
+  showScreen('screen-result');
+}
+
+document.getElementById('btn-again').addEventListener('click', startGame);
+document.getElementById('btn-result-menu').addEventListener('click', ()=>{ showScreen('screen-setup'); });
+
+/* ---------------------- ЗАПУСК ---------------------- */
+showScreen('screen-setup');
+</script>
+</body>
+</html>
